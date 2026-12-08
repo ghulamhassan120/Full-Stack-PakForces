@@ -195,7 +195,7 @@ const SESSION_PROFILE_KEY = "pakforces_cadet_session_v1";
 const ADMIN_USERS_KEY = "pakforces_admin_users_v1";
 const ADMIN_VACANCIES_KEY = "pakforces_admin_vacancies_v1";
 const ADMIN_MEDICAL_KEY = "pakforces_admin_medical_v1";
-const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || "/api").replace(/\/$/, "");
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || "https://pakforces-backend.vercel.app/api").replace(/\/$/, "");
 let apiAccessToken = null;
 let refreshTokenRequest = null;
 
