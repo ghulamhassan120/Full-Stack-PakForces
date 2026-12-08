@@ -1608,7 +1608,7 @@ body.dark-mode .cmd-input option {
   display: grid;
   gap: 1rem;
   min-height: calc(100vh - 7rem);
-  margin: -1.75rem -1.25rem 0;
+  margin: 0.75rem -1.25rem 0;
   padding: 2rem clamp(1rem, 3vw, 2rem) 3rem;
   color: #17251f;
   background:
