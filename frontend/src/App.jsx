@@ -1650,19 +1650,36 @@ export default function App() {
   );
   const adminChartXs = [48, 190, 332];
   const adminChartY = (value) => 136 - (value / adminChartMax) * 106;
-  const registeredChartPoints = adminForceAnalytics.map((force, index) =>
-    `${adminChartXs[index]} ${adminChartY(force.registeredStudents)}`
-  );
-  const cbtChartPoints = adminForceAnalytics.map((force, index) =>
-    `${adminChartXs[index]} ${adminChartY(force.cbtAttempts)}`
-  );
-  const registeredChartArea = [
-    `M ${adminChartXs[0]} 136`,
-    ...adminForceAnalytics.map(
-      (force, index) => `L ${adminChartXs[index]} ${adminChartY(force.registeredStudents)}`
-    ),
-    `L ${adminChartXs[adminChartXs.length - 1]} 136 Z`,
-  ].join(" ");
+    const buildSmoothPath = (points) => {
+    if (points.length < 2) return "";
+    let path = `M ${points[0][0]} ${points[0][1]}`;
+    for (let index = 0; index < points.length - 1; index += 1) {
+      const p0 = points[Math.max(0, index - 1)];
+      const p1 = points[index];
+      const p2 = points[index + 1];
+      const p3 = points[Math.min(points.length - 1, index + 2)];
+      const c1x = p1[0] + (p2[0] - p0[0]) / 6;
+      const c1y = p1[1] + (p2[1] - p0[1]) / 6;
+      const c2x = p2[0] - (p3[0] - p1[0]) / 6;
+      const c2y = p2[1] - (p3[1] - p1[1]) / 6;
+      path += ` C ${c1x.toFixed(1)} ${c1y.toFixed(1)}, ${c2x.toFixed(1)} ${c2y.toFixed(1)}, ${p2[0]} ${p2[1]}`;
+    }
+    return path;
+  };
+  const registeredPoints = adminForceAnalytics.map((force, index) => [
+    adminChartXs[index],
+    adminChartY(force.registeredStudents),
+  ]);
+  const cbtPoints = adminForceAnalytics.map((force, index) => [
+    adminChartXs[index],
+    adminChartY(force.cbtAttempts),
+  ]);
+  const registeredLinePath = buildSmoothPath(registeredPoints);
+  const cbtLinePath = buildSmoothPath(cbtPoints);
+  const registeredChartArea = `${registeredLinePath} L ${adminChartXs[adminChartXs.length - 1]} 136 L ${adminChartXs[0]} 136 Z`;
+  const adminChartSignature = adminForceAnalytics
+    .map((force) => `${force.registeredStudents}-${force.cbtAttempts}`)
+    .join("|");
   const adminRecentCbtActivities = Object.values(cbtHistory)
     .filter((result) => result?.completedAt)
     .sort((first, second) => Date.parse(second.completedAt) - Date.parse(first.completedAt))
@@ -2052,18 +2069,32 @@ export default function App() {
                           </text>
                         </g>
                       ))}
-                      <path d={registeredChartArea} fill="url(#admin-chart-fill)" />
-                      <polyline points={registeredChartPoints.join(",")} className="admin-chart-registered-line" />
-                      <polyline points={cbtChartPoints.join(",")} className="admin-chart-attempt-line" />
-                      {adminForceAnalytics.map((force, index) => (
-                        <g key={force.forceId}>
-                          <circle cx={adminChartXs[index]} cy={adminChartY(force.registeredStudents)} r="3.5" className="admin-chart-registered-point" />
-                          <circle cx={adminChartXs[index]} cy={adminChartY(force.cbtAttempts)} r="3.5" className="admin-chart-attempt-point" />
-                          <text x={adminChartXs[index]} y="158" textAnchor="middle" className="admin-chart-force-label">
-                            {force.forceName}
-                          </text>
-                        </g>
-                      ))}
+                                            <g key={adminChartSignature} className="admin-chart-animated">
+                        <path d={registeredChartArea} fill="url(#admin-chart-fill)" className="admin-chart-area" />
+                        <path d={registeredLinePath} pathLength={1} className="admin-chart-registered-line admin-chart-draw" />
+                        <path d={cbtLinePath} className="admin-chart-attempt-line" />
+                        {adminForceAnalytics.map((force, index) => (
+                          <g key={force.forceId}>
+                            {index === adminForceAnalytics.length - 1 && (
+                              <>
+                                <circle cx={adminChartXs[index]} cy={adminChartY(force.registeredStudents)} r="3.5" className="admin-chart-pulse admin-chart-pulse-registered" />
+                                <circle cx={adminChartXs[index]} cy={adminChartY(force.cbtAttempts)} r="3.5" className="admin-chart-pulse admin-chart-pulse-attempt" />
+                              </>
+                            )}
+                            <circle cx={adminChartXs[index]} cy={adminChartY(force.registeredStudents)} r="3.5" className="admin-chart-registered-point" />
+                            <circle cx={adminChartXs[index]} cy={adminChartY(force.cbtAttempts)} r="3.5" className="admin-chart-attempt-point" />
+                            <text x={adminChartXs[index]} y={adminChartY(force.registeredStudents) - 9} textAnchor="middle" className="admin-chart-value-label">
+                              {force.registeredStudents}
+                            </text>
+                            <text x={adminChartXs[index]} y={adminChartY(force.cbtAttempts) + 14} textAnchor="middle" className="admin-chart-value-label">
+                              {force.cbtAttempts}
+                            </text>
+                            <text x={adminChartXs[index]} y="158" textAnchor="middle" className="admin-chart-force-label">
+                              {force.forceName}
+                            </text>
+                          </g>
+                        ))}
+                      </g>
                     </svg>
                   </div>
                   <div className="admin-average-score">
