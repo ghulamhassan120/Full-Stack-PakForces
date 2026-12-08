@@ -2534,7 +2534,6 @@ export default function App() {
           <div className={`login-screen login-screen-${selectedForce}`}>
             <div
               className="login-showcase"
-              
               style={{
                 "--login-force-image": `url("${forceConfig.image}")`,
               }}
