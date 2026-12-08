@@ -2719,13 +2719,6 @@ export default function App() {
               <p className="text-center text-[10px] text-slate-500 dark:text-slate-400">
                 The role buttons do not grant server permissions.
               </p>
-              <button
-                type="button"
-                onClick={() => setActiveRoute("vacancies")}
-                className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-xs font-extrabold dark:border-white/15"
-              >
-                Browse approved live vacancies
-              </button>
             </form>
           </div>
         )}
