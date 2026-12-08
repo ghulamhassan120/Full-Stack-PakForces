@@ -82,10 +82,10 @@ function RotatingSiteBackground({ activeRoute, darkMode }) {
   const overlay = activeRoute === "home"
     ? darkMode
       ? "rgba(2, 6, 23, 0.5), rgba(2, 6, 23, 0.62)"
-      : "rgba(248, 250, 252, 0.38), rgba(248, 250, 252, 0.46)"
+      : "rgba(248, 250, 252, 0.2), rgba(248, 250, 252, 0.28)"
     : darkMode
       ? "rgba(2, 6, 23, 0.66), rgba(2, 6, 23, 0.74)"
-      : "rgba(248, 250, 252, 0.7), rgba(248, 250, 252, 0.78)";
+      : "rgba(248, 250, 252, 0.48), rgba(248, 250, 252, 0.56)";
 
   return (
     <div className="site-background-rotator" aria-hidden="true">
