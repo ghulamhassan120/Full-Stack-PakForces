@@ -2522,11 +2522,19 @@ export default function App() {
           </div>
         )}
 
+        {/* SESSION RESTORE SPLASH */}
+        {authRestoring && (
+          <div className="session-restoring" role="status" aria-live="polite">
+              <div className="session-restoring-spinner" />
+          </div>
+        )}
+
         {/* 2. SPLIT FORCE LOGIN PAGE */}
-        {activeRoute === "login" && (
+        {activeRoute === "login" && !authRestoring && (
           <div className={`login-screen login-screen-${selectedForce}`}>
             <div
               className="login-showcase"
+              
               style={{
                 "--login-force-image": `url("${forceConfig.image}")`,
               }}
