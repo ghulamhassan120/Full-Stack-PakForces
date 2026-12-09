@@ -4527,3 +4527,46 @@ body.dark-mode .session-restoring-spinner {
   border-color: rgba(209, 250, 229, 0.22);
   border-top-color: #34d399;
 }
+
+/* Design consistency pass: flat panels, no section background boxes */
+.admin-dashboard,
+.admin-management {
+  background: transparent;
+}
+
+body.dark-mode .admin-dashboard,
+body.dark-mode .admin-management {
+  background: transparent;
+}
+
+.admin-management {
+  align-content: start;
+  margin-top: 0;
+}
+
+.admin-management-heading,
+.admin-management-panel,
+.admin-panel,
+.admin-stat-card,
+.admin-progress-summary article,
+.cmd-surface {
+  box-shadow: none;
+}
+
+.admin-return-row button,
+.admin-return-row button:hover,
+body.dark-mode .admin-return-row button {
+  box-shadow: none;
+}
+
+.admin-manage-row-copy strong,
+.admin-manage-row-copy span {
+  white-space: nowrap;
+}
+
+.admin-manage-meta {
+  max-width: 12rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
