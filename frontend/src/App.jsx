@@ -104,10 +104,16 @@ function RotatingSiteBackground({ activeRoute, darkMode }) {
 const PROGRESS_STORAGE_KEY = "pakforces_cadet_progress_v2";
 const LEVELS = [1, 2, 3, 4, 5];
 const MEDICAL_CHECKS = [
-  { key: "eyesight", label: "Eyesight & colour vision", detail: "Review the official vision standard for your post." },
-  { key: "run1600m", label: "1.6 km running practice", detail: "Track your time and build stamina gradually." },
-  { key: "pushups", label: "Strength & endurance", detail: "Practise push-ups, sit-ups and chin-ups safely." },
-  { key: "hearing", label: "Hearing & general health", detail: "Check any post-specific medical requirements." },
+  { key: "height", label: "Height", detail: "Minimum 5 ft 4 in (162.5 cm) for most Army posts; Navy and Air Force standards vary — check your post's advertisement." },
+  { key: "weight", label: "Weight & BMI", detail: "Your weight must match your height under BMI standards (approx. 17–23). Underweight or overweight candidates are given time to improve." },
+  { key: "eyesight", label: "Eyesight & colour vision", detail: "6/6 vision (with or without glasses within official limits) and normal colour vision are required for most posts." },
+  { key: "chest", label: "Chest measurement", detail: "Minimum 79 cm (31 in) with at least 5 cm expansion for male candidates, where applicable." },
+  { key: "run1600m", label: "1.6 km run", detail: "Complete 1.6 km within the time set for your post (commonly around 8–9 minutes). Build stamina gradually." },
+  { key: "pushups", label: "Push-ups & sit-ups", detail: "Meet the minimum repetitions for your post (commonly 15–20 push-ups and sit-ups within 2 minutes)." },
+  { key: "chinups", label: "Chin-ups / pull-ups", detail: "Commonly 3 or more chin-ups are expected for Army posts; train grip and back strength safely." },
+  { key: "hearing", label: "Hearing & ENT", detail: "Normal hearing in both ears, with no chronic ear, nose or throat disease." },
+  { key: "teeth", label: "Dental health", detail: "Healthy teeth and gums with enough dental points; treat cavities and major dental problems before the medical." },
+  { key: "general", label: "General health & posture", detail: "No flat foot, knock knees, major surgery or chronic disease affecting service. Carry your original documents to the medical." },
 ];
 const PREPARATION_SUBJECTS = [
   "Verbal Intelligence",
@@ -195,7 +201,7 @@ const CBT_STORAGE_KEY = "pakforces_cbt_results_v1";
 const SESSION_PROFILE_KEY = "pakforces_cadet_session_v1";
 const ADMIN_USERS_KEY = "pakforces_admin_users_v1";
 const ADMIN_VACANCIES_KEY = "pakforces_admin_vacancies_v1";
-const ADMIN_MEDICAL_KEY = "pakforces_admin_medical_v1";
+const ADMIN_MEDICAL_KEY = "pakforces_admin_medical_v2";
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || "https://pakforces-backend.vercel.app/api").replace(/\/$/, "");
 let apiAccessToken = null;
 let refreshTokenRequest = null;
