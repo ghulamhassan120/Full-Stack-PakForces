@@ -4570,3 +4570,32 @@ body.dark-mode .admin-return-row button {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* Design consistency pass 2: dashboard-style heading + aligned back arrow */
+.admin-management {
+  margin-right: 0;
+  margin-left: 0;
+  padding-top: 0.5rem;
+  padding-right: 0;
+  padding-left: 0;
+}
+
+.admin-management-heading,
+body.dark-mode .admin-management-heading {
+  border-color: rgba(240, 212, 131, 0.3);
+  background:
+    radial-gradient(circle at 88% 8%, rgba(52, 211, 153, 0.23), transparent 19rem),
+    repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.025) 0 1px, transparent 1px 12px),
+    linear-gradient(115deg, #062f24, #0b6044 62%, #0a4937);
+  color: #fff;
+}
+
+.admin-management-heading span,
+body.dark-mode .admin-management-heading span {
+  color: #7ee2b8;
+}
+
+.admin-management-heading p,
+body.dark-mode .admin-management-heading p {
+  color: rgba(255, 255, 255, 0.78);
+}
