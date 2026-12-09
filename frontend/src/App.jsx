@@ -37,6 +37,7 @@ import {
   CalendarDays,
 } from "lucide-react";
 import AdminManagementPage from "./components/admin/AdminManagementPage.jsx";
+import { motion } from "framer-motion";
 import { useToast } from "./components/shared/toastContext.js";
 import armyLogoImage from "./assets/img-2.png";
 import navyLogoImage from "./assets/img-4.png";
@@ -1923,7 +1924,11 @@ export default function App() {
       </header>
       )}
 
-      <main
+      <motion.main
+          key={activeRoute}
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.35, ease: "easeOut" }}
         className={activeRoute === "login"
           ? "login-page-main flex-1 w-full"
           : "flex-1 max-w-6xl w-full mx-auto px-5 py-7 space-y-7"}
@@ -3319,9 +3324,13 @@ export default function App() {
                   {["army", "navy", "airforce"].map((forceId, index) => {
                     const force = FORCES_DATA[forceId];
                     return (
-                      <button
+                      <motion.button
                         key={force.id}
                         type="button"
+                          initial={{ opacity: 0, y: 16 }}
+                        whileInView={{ opacity: 1, y: 0 }}
+                        viewport={{ once: true, amount: 0.3 }}
+                        transition={{ duration: 0.4, delay: index * 0.08, ease: "easeOut" }}
                         onClick={() => setSelectedVacancyForce(force.id.toUpperCase())}
                         aria-label={`Show ${force.name} live vacancies`}
                         aria-pressed={selectedVacancyForce === force.id.toUpperCase()}
@@ -3354,7 +3363,7 @@ export default function App() {
                             View {force.name} Vacancies <ArrowRight className="h-4 w-4" />
                           </span>
                         </div>
-                      </button>
+                      </motion.button>
                     );
                   })}
                 </div>
@@ -4289,7 +4298,7 @@ export default function App() {
             </ul>
           </div>
         )}
-      </main>
+      </motion.main>
 
     </div>
   );
