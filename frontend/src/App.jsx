@@ -942,6 +942,10 @@ export default function App() {
   }, [darkMode]);
 
   useEffect(() => {
+    if (activeRoute === "vacancies") setSelectedVacancyForce("ALL");
+  }, [activeRoute]);
+
+  useEffect(() => {
     let active = true;
     (async () => {
       try {
@@ -1928,9 +1932,15 @@ export default function App() {
           <div className="admin-return-row">
             <button
               type="button"
-              onClick={() => setActiveRoute(loginRole === "admin" ? "admin" : "home")}
-              aria-label={loginRole === "admin" ? "Back to Admin Dashboard" : "Back to Home"}
-              title={loginRole === "admin" ? "Back to Admin Dashboard" : "Back to Home"}
+              onClick={() => {
+                if (activeRoute === "vacancies" && selectedVacancyForce !== "ALL") {
+                  setSelectedVacancyForce("ALL");
+                } else {
+                  setActiveRoute(loginRole === "admin" ? "admin" : "home");
+                }
+              }}
+              aria-label={activeRoute === "vacancies" && selectedVacancyForce !== "ALL" ? "Back to vacancy cards" : loginRole === "admin" ? "Back to Admin Dashboard" : "Back to Home"}
+              title={activeRoute === "vacancies" && selectedVacancyForce !== "ALL" ? "Back to vacancy cards" : loginRole === "admin" ? "Back to Admin Dashboard" : "Back to Home"}
             >
               <ArrowLeft />
             </button>
