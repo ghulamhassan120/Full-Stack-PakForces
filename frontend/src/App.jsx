@@ -3349,15 +3349,7 @@ export default function App() {
                   })}
                 </div>
               </>
-            ) : (
-              <button
-                type="button"
-                onClick={() => setSelectedVacancyForce("ALL")}
-                className="rounded-xl border border-slate-300 px-4 py-2 text-xs font-extrabold dark:border-white/15"
-              >
-                <ArrowLeft className="mr-1 inline h-4 w-4" /> Back to forces
-              </button>
-            )}
+            ) : null}
 
             {selectedVacancyForce !== "ALL" && (
               <div className="vacancy-heading cmd-surface mx-auto w-full max-w-4xl rounded-3xl p-5 text-center sm:p-7">
