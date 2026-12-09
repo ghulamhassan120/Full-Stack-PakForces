@@ -707,7 +707,7 @@ function loadSavedSessionProfile() {
 export default function App() {
   const toast = useToast();
   const [savedSessionProfile] = useState(loadSavedSessionProfile);
-  const [darkMode, setDarkMode] = useState(false);
+  const [darkMode, setDarkMode] = useState(true);
   const [activeRoute, setActiveRoute] = useState("login"); // home | force-details | login | levels | progress | cbt | medical | vacancies | video
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [loginMode, setLoginMode] = useState("login");
