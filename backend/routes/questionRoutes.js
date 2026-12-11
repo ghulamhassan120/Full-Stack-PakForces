@@ -40,7 +40,10 @@ questionRoutes.get("/:subject", protect, async (req, res) => {
       return res.status(401).json({ message: "User nahi mila." });
     }
 
-    const bank = await Question.find({ subject }).lean();
+    const bank = await Question.find({
+      subject,
+      $or: [{ status: "APPROVED" }, { status: { $exists: false } }],
+    }).lean();
     const byId = new Map(bank.map((q) => [String(q._id), q]));
 
     let set = Array.isArray(user.questionSets?.[subject])
