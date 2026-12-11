@@ -1983,6 +1983,7 @@ export default function App() {
             }}
             onSaveQuestion={saveManagedQuestion}
             onDeleteQuestion={deleteManagedQuestion}
+            apiRequest={apiRequest}
             medicalRequirements={medicalRequirements}
             onSaveRequirement={saveMedicalRequirement}
             onDeleteRequirement={deleteMedicalRequirement}
