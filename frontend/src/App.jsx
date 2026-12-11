@@ -250,7 +250,7 @@ async function apiRequest(path, options = {}) {
   };
 
   let response = await send();
-  if (response.status === 401 && apiAccessToken && !path.startsWith("/auth/")) {
+  if (response.status === 401 && !path.startsWith("/auth/")) {
     const refreshedToken = await refreshApiAccessToken();
     if (refreshedToken) {
       response = await send();
