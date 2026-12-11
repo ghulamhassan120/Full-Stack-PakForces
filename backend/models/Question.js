@@ -46,6 +46,11 @@ const questionSchema = new mongoose.Schema(
       default: "",
       trim: true,
     },
+    status: {
+      type: String,
+      enum: ["APPROVED", "PENDING"],
+      default: "APPROVED",
+    },
   },
   { timestamps: true }
 );
