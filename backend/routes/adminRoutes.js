@@ -7,6 +7,11 @@ import Vacancy from "../models/Vacancy.js";
 import { protect, authorizeRoles } from "../middleware/authMiddleware.js";
 import { runVacancySync } from "../jobs/vacancySync.js";
 import {
+  generateQuestionsWithGemini,
+  getGeminiModelName,
+  isGeminiConfigured,
+} from "../services/geminiQuestions.js";
+import {
   QUESTION_SUBJECTS,
   serializeQuestion,
 } from "../services/questionBank.js";
@@ -23,8 +28,13 @@ const questionInputSchema = z.object({
 });
 const questionUpdateSchema = questionInputSchema.omit({ subject: true });
 
+const approvedFilter = (subject) => ({
+  subject,
+  $or: [{ status: "APPROVED" }, { status: { $exists: false } }],
+});
+
 async function getQuestionBank(subject) {
-  const questions = await Question.find({ subject }).sort({ number: 1 }).lean();
+  const questions = await Question.find(approvedFilter(subject)).sort({ number: 1 }).lean();
   return questions.map((question, index) => ({
     ...serializeQuestion(question),
     number: index + 1,
@@ -335,6 +345,123 @@ adminRoutes.delete("/questions/:id", async (req, res) => {
   } catch (error) {
     console.error("[Question Delete Error]:", error.message);
     return res.status(500).json({ message: "Question delete nahi ho saka." });
+  }
+});
+
+const BANK_LIMIT_PER_SUBJECT = 200;
+
+adminRoutes.get("/questions/ai-status", async (req, res) => {
+  try {
+    return res.json({
+      keyConfigured: isGeminiConfigured(),
+      model: await getGeminiModelName().catch(() => null),
+    });
+  } catch (error) {
+    return res.status(500).json({ message: error.message });
+  }
+});
+
+adminRoutes.post("/questions/generate", async (req, res) => {
+  const subject = QUESTION_SUBJECTS.find(
+    (item) => item.toLowerCase() === String(req.body?.subject || "").toLowerCase()
+  );
+  if (!subject) {
+    return res.status(400).json({ message: "Question subject valid nahi hai." });
+  }
+  const count = Math.min(Math.max(Number(req.body?.count) || 20, 1), 50);
+
+  try {
+    const generated = await generateQuestionsWithGemini(subject, count);
+    if (!generated.length) {
+      return res.status(502).json({
+        message: "Gemini ne koi valid sawal nahi bheja. Dobara try karein.",
+      });
+    }
+
+    const existing = await Question.find({ subject }).select("question number").lean();
+    const seen = new Set(
+      existing.map((q) => q.question.trim().toLowerCase().replace(/\s+/g, " "))
+    );
+    let nextNumber = existing.reduce((max, q) => Math.max(max, q.number || 0), 0) + 1;
+
+    const fresh = [];
+    for (const item of generated) {
+      const key = item.question.trim().toLowerCase().replace(/\s+/g, " ");
+      if (seen.has(key)) continue;
+      seen.add(key);
+      fresh.push({ ...item, subject, number: nextNumber, status: "PENDING" });
+      nextNumber += 1;
+    }
+
+    const saved = fresh.length ? await Question.insertMany(fresh) : [];
+    return res.status(201).json({
+      message: `${saved.length} naye sawal pending list mein aa gaye. Approve karein to bank mein shamil honge.`,
+      saved: saved.length,
+      skipped: generated.length - saved.length,
+      pending: saved.map(serializeQuestion),
+    });
+  } catch (error) {
+    console.error("[Gemini Generate Error]:", error.message);
+    return res.status(500).json({ message: error.message });
+  }
+});
+
+adminRoutes.get("/questions/pending", async (req, res) => {
+  const subject = QUESTION_SUBJECTS.find(
+    (item) => item.toLowerCase() === String(req.query.subject || "").toLowerCase()
+  );
+  try {
+    const pending = await Question.find({
+      status: "PENDING",
+      ...(subject ? { subject } : {}),
+    })
+      .sort({ createdAt: 1 })
+      .lean();
+    return res.json({ pending: pending.map(serializeQuestion) });
+  } catch (error) {
+    console.error("[Pending Questions Error]:", error.message);
+    return res.status(500).json({ message: "Pending sawal load nahi ho sake." });
+  }
+});
+
+adminRoutes.patch("/questions/:id/approve", async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id)) {
+    return res.status(400).json({ message: "Question ID valid nahi hai." });
+  }
+  try {
+    const question = await Question.findByIdAndUpdate(
+      req.params.id,
+      { status: "APPROVED" },
+      { new: true }
+    );
+    if (!question) {
+      return res.status(404).json({ message: "Question nahi mila." });
+    }
+
+    const approved = await Question.find(approvedFilter(question.subject))
+      .sort({ createdAt: 1, number: 1 })
+      .select("_id")
+      .lean();
+    let removed = 0;
+    if (approved.length > BANK_LIMIT_PER_SUBJECT) {
+      const excess = approved
+        .slice(0, approved.length - BANK_LIMIT_PER_SUBJECT)
+        .map((item) => item._id);
+      const result = await Question.deleteMany({ _id: { $in: excess } });
+      removed = result.deletedCount || 0;
+    }
+
+    return res.json({
+      message:
+        removed > 0
+          ? `Sawal approve ho gaya. Bank 200 par rakhne ke liye ${removed} sab se purana sawal nikal diya gaya.`
+          : "Sawal approve ho gaya aur bank mein shamil ho gaya.",
+      removed,
+      questions: await getQuestionBank(question.subject),
+    });
+  } catch (error) {
+    console.error("[Question Approve Error]:", error.message);
+    return res.status(500).json({ message: "Sawal approve nahi ho saka." });
   }
 });
 
