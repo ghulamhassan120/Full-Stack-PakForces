@@ -1,6 +1,6 @@
 const GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta";
 
-let cachedModel = null;
+let cachedModels = null;
 
 const SUBJECT_GUIDANCE = {
   "Verbal Intelligence":
@@ -23,8 +23,8 @@ export function isGeminiConfigured() {
   return Boolean(process.env.GEMINI_API_KEY);
 }
 
-async function pickModel(apiKey) {
-  if (cachedModel) return cachedModel;
+async function pickModels(apiKey) {
+  if (cachedModels) return cachedModels;
   const response = await fetch(`${GEMINI_BASE}/models?key=${apiKey}&pageSize=200`);
   if (!response.ok) {
     throw new Error(`Gemini model list failed (${response.status}). API key check karein.`);
@@ -36,18 +36,22 @@ async function pickModel(apiKey) {
       /flash/i.test(model.name) &&
       !/pro|image|tts|live|audio/i.test(model.name)
   );
-  const chosen =
-    usable.find((model) => /flash-lite/i.test(model.name)) || usable[0];
-  if (!chosen) {
+  const lite = usable.filter((model) => /flash-lite/i.test(model.name));
+  const rest = usable.filter((model) => !/flash-lite/i.test(model.name));
+  const ordered = [...lite, ...rest].map((model) =>
+    model.name.replace(/^models\//, "")
+  );
+  if (!ordered.length) {
     throw new Error("Gemini ka koi free Flash model nahi mila.");
   }
-  cachedModel = chosen.name.replace(/^models\//, "");
-  return cachedModel;
+  cachedModels = ordered;
+  return cachedModels;
 }
 
 export async function getGeminiModelName() {
   if (!isGeminiConfigured()) return null;
-  return pickModel(process.env.GEMINI_API_KEY);
+  const models = await pickModels(process.env.GEMINI_API_KEY);
+  return models[0] || null;
 }
 
 function parseGeneratedQuestions(text) {
@@ -83,7 +87,7 @@ export async function generateQuestionsWithGemini(subject, count) {
   if (!apiKey) {
     throw new Error("GEMINI_API_KEY set nahi hai. Vercel environment variables mein daalein.");
   }
-  const model = await pickModel(apiKey);
+  const models = await pickModels(apiKey);
   const guidance = SUBJECT_GUIDANCE[subject] || `${subject} MCQs`;
   const prompt = [
     `Generate exactly ${count} brand-new multiple choice questions: ${guidance}.`,
@@ -95,24 +99,35 @@ export async function generateQuestionsWithGemini(subject, count) {
     "correctAnswer is the 0-based index of the correct option.",
   ].join("\n");
 
-  const response = await fetch(
-    `${GEMINI_BASE}/models/${model}:generateContent?key=${apiKey}`,
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: prompt }] }],
-        generationConfig: {
-          temperature: 0.9,
-          responseMimeType: "application/json",
-        },
-      }),
+  let data = null;
+  let lastError = "";
+  for (const model of models) {
+    const response = await fetch(
+      `${GEMINI_BASE}/models/${model}:generateContent?key=${apiKey}`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: {
+            temperature: 0.9,
+            responseMimeType: "application/json",
+          },
+        }),
+      }
+    );
+    const body = await response.json().catch(() => ({}));
+    if (response.ok) {
+      data = body;
+      cachedModels = [model, ...models.filter((item) => item !== model)];
+      break;
     }
-  );
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    const detail = data?.error?.message || `HTTP ${response.status}`;
-    throw new Error(`Gemini se sawal nahi bane: ${detail}`);
+    lastError = body?.error?.message || `HTTP ${response.status}`;
+    if (response.status === 400 && /api key/i.test(lastError)) break;
+    if (response.status === 403) break;
+  }
+  if (!data) {
+    throw new Error(`Gemini se sawal nahi bane: ${lastError}`);
   }
   const text =
     data?.candidates?.[0]?.content?.parts?.map((part) => part.text || "").join("") || "";
