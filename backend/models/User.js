@@ -11,6 +11,7 @@ const userSchema = new mongoose.Schema(
     refreshTokens: [{ tokenHash: String, expiresAt: Date }],
     loginAttempts: { type: Number, default: 0 },
     lockUntil: { type: Date },
+    questionSets: { type: mongoose.Schema.Types.Mixed, default: {} },
   },
   { timestamps: true }
 );
