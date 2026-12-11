@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Activity,
   Briefcase,
@@ -63,6 +63,7 @@ export default function AdminManagementPage({
   questions,
   onSaveQuestion,
   onDeleteQuestion,
+  apiRequest,
   medicalRequirements,
   onSaveRequirement,
   onDeleteRequirement,
@@ -77,6 +78,74 @@ export default function AdminManagementPage({
   const [requirementForm, setRequirementForm] = useState(EMPTY_REQUIREMENT);
   const [editingRequirementKey, setEditingRequirementKey] = useState(null);
   const [questionSaving, setQuestionSaving] = useState(false);
+  const [pendingQuestions, setPendingQuestions] = useState([]);
+  const [aiGenerating, setAiGenerating] = useState(false);
+  const [aiActionId, setAiActionId] = useState(null);
+
+  const loadPendingQuestions = async (subject) => {
+    if (!apiRequest) return;
+    try {
+      const data = await apiRequest(`/admin/questions/pending?subject=${encodeURIComponent(subject)}`);
+      setPendingQuestions(Array.isArray(data.pending) ? data.pending : []);
+    } catch {
+      setPendingQuestions([]);
+    }
+  };
+
+  useEffect(() => {
+    loadPendingQuestions(questionSubject);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [questionSubject]);
+
+  const generateAiQuestions = async () => {
+    if (!apiRequest) return;
+    setAiGenerating(true);
+    try {
+      const data = await apiRequest("/admin/questions/generate", {
+        method: "POST",
+        body: { subject: questionSubject, count: 20 },
+      });
+      toast(data.message || "Naye sawal pending list mein aa gaye.", { type: "success" });
+      await loadPendingQuestions(questionSubject);
+    } catch (error) {
+      toast(error.message || "Gemini se sawal nahi bane.", { type: "error" });
+    } finally {
+      setAiGenerating(false);
+    }
+  };
+
+  const approveAiQuestion = async (question) => {
+    if (!apiRequest) return;
+    setAiActionId(question.id);
+    try {
+      const data = await apiRequest(`/admin/questions/${encodeURIComponent(question.id)}/approve`, {
+        method: "PATCH",
+      });
+      toast(data.message || "Sawal approve ho gaya.", { type: "success" });
+      setPendingQuestions((items) => items.filter((item) => item.id !== question.id));
+      if (onRefreshQuestions) onRefreshQuestions();
+    } catch (error) {
+      toast(error.message || "Sawal approve nahi ho saka.", { type: "error" });
+    } finally {
+      setAiActionId(null);
+    }
+  };
+
+  const deleteAiQuestion = async (question) => {
+    if (!apiRequest) return;
+    setAiActionId(question.id);
+    try {
+      await apiRequest(`/admin/questions/${encodeURIComponent(question.id)}`, {
+        method: "DELETE",
+      });
+      toast("Pending sawal delete ho gaya.", { type: "success" });
+      setPendingQuestions((items) => items.filter((item) => item.id !== question.id));
+    } catch (error) {
+      toast(error.message || "Sawal delete nahi ho saka.", { type: "error" });
+    } finally {
+      setAiActionId(null);
+    }
+  };
 
   const saveVacancy = (event) => {
     event.preventDefault();
@@ -345,6 +414,30 @@ export default function AdminManagementPage({
               <button type="button" className="admin-edit-button" onClick={onRefreshQuestions}>
                 <RotateCcw /> Retry
               </button>
+            </div>
+          )}
+          <div className="admin-management-panel-title">
+            <div><span>GEMINI AI</span><h2>Naye sawal banao</h2></div>
+            <button type="button" className="admin-save-button" disabled={aiGenerating || !apiRequest} onClick={generateAiQuestions}>
+              <Plus /> {aiGenerating ? "Sawal ban rahe hain..." : `${questionSubject} ke 20 naye sawal banao`}
+            </button>
+          </div>
+          <p className="admin-manage-empty">
+            Naye sawal pehle pending list mein ayenge. Approve karne par bank mein shamil honge aur sab se purana sawal nikal jayega, taake bank hamesha 200 hi rahe.
+          </p>
+          {pendingQuestions.length > 0 && (
+            <div className="admin-manage-list">
+              {pendingQuestions.map((question) => (
+                <article key={question.id} className="admin-manage-row">
+                  <div className="admin-manage-avatar">AI</div>
+                  <div className="admin-manage-row-copy">
+                    <strong>{question.question}</strong>
+                    <span>Correct: {question.options[question.correctAnswer]}</span>
+                  </div>
+                  <button type="button" className="admin-edit-button" disabled={aiActionId === question.id} onClick={() => approveAiQuestion(question)} aria-label="Approve question"><CheckCircle2 /></button>
+                  <button type="button" className="admin-delete-button icon-only" disabled={aiActionId === question.id} onClick={() => deleteAiQuestion(question)} aria-label="Delete pending question"><Trash2 /></button>
+                </article>
+              ))}
             </div>
           )}
           <form className="admin-editor-form" onSubmit={saveQuestion}>
